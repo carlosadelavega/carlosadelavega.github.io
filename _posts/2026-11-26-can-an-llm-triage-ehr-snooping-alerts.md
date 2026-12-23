@@ -1,144 +1,191 @@
 ---
-layout: post
-title: "Can an LLM triage EHR snooping alerts?"
+layout: article
+title: "Wording evidence for LLM triage"
+description: "I asked an LLM to triage suspicious access to patient records in a synthetic hospital. The reasoning that caught one snooping nurse was also filling the Privacy Officer's queue with false alarms."
 date: 2026-11-26
+last_modified_at: 2026-12-22
+category_line: Experiment in healthcare privacy and applied AI
+read_time: 9
+topics: [EHR access, Identity graphs, LLM evaluation]
+repo: https://github.com/carlosadelavega/ehr-access-triage
+image:
+  path: /assets/img/wording-evidence-share.png
+  width: 1200
+  height: 630
+  alt: "Wording evidence for LLM triage"
 ---
 
-*On synthetic EHR logs, this model mostly deferred without identity context. With context, it escalated a similar number of misuse cases to a simple baseline. Changing two statements about staff status reduced Privacy Officer escalations but increased supervisor checks, leaving the overall workload benefit unproven.*
+On a Tuesday afternoon in a synthetic hospital, a cardiology nurse opened a colleague's chart three times in under three minutes, then moved on to the next patient. The colleague's only recent visits were to the emergency department. The nurse had no recorded part in them.
 
-In a synthetic hospital, a cardiology nurse opens a colleague's chart three times in under three minutes, then moves on to the next patient. The records shown offer no work-related explanation. The colleague's only recent visits were to the emergency department, with no recorded involvement by the nurse.
+I knew it was snooping, because I had planted it. The model didn't. It read the evidence, sent the case to the Privacy Officer and drafted this note.
 
-Someone has to decide whether that was snooping. Detecting suspicious access to electronic health records (EHR) has been studied for over a decade. Explanation-based auditing, from Fabbri and LeFevre, explains most accesses automatically by finding a path in the record that ties the user to the patient, such as an appointment or an order. Their method explains over 94% of all accesses, while explaining about four in ten first accesses.
+{% include ehr/case-note.html %}
 
-What's left still lands on a Privacy Officer's desk. Each unexplained access has to be looked into and written up, and that step has had far less attention. I wanted to know whether an LLM could take the first pass, reading the evidence, deciding whether the access needs a closer look and drafting the note an officer would start from.
+It's a useful note. It says what happened, separates opportunity from purpose, and leaves the decision to a person. Keep an eye on the highlighted line, though. It was right about this nurse, and it's the reason the rest of this article exists.
 
-Here is an abridged view of the model's note for the nurse's access.
+<section class="short" markdown="1">
+**The short version**
 
-> **Disposition** Escalate, medium priority.
->
-> **Evidence** The patient is a colleague, with no documented care relationship to the nurse.
->
-> **Rationale excerpt** "Shift timing and a CARD workstation show opportunity, not purpose [G2, G7]."
+- From log lines alone, the model escalated no misuse and sent about 9 in 10 accesses to a supervisor.
+- With facts from an identity graph, it caught 36 of 123 misuse accesses. Simple rules caught 33 with fewer alerts.
+- Rewording two statements about staff cut Privacy Officer escalations from 52 a day to 11, while supervisor checks grew from 285 to 380.
+- This is one model on one synthetic hospital, and I tested the rewording on the same cases where I found the problem.
 
-[Read the full generated note and its cited facts (figure 1).](/assets/img/fig1-rendered-case.png) The officer's part, from the determination to any sanction, is left blank on purpose.
+</section>
 
-The escalation was right against the synthetic label. I had planted this access as coworker snooping. The rest of this article is about when the model gets that decision right, when it doesn't, and how much depended on the way staff status was stated.
+## What lands on the desk
 
-## A hospital built to be tested
+Hospitals log every time someone opens an electronic health record (EHR). Most of those accesses are easy to explain. Explanation-based auditing, from Fabbri and LeFevre, looks for a path in the record that ties the user to the patient, such as an appointment or an order. It explains over 94% of all accesses, but only about 4 in 10 when someone opens a chart for the first time.
 
-I found no public dataset with both the access logs and the relationships needed for this experiment. The studies that shaped the field each used one hospital's private logs. One recent real log, described in a preprint, lacks roles, departments and relationships. So I built a hospital.
+What's left lands on a Privacy Officer's desk, where each case has to be looked into and written up. That step has had far less attention than detection. I wanted to know whether an LLM could take the first pass.
 
-Patients come from Synthea, an open-source generator of synthetic patient records. Staff, schedules, care teams, orders and workstations are generated around them. The result has about 400 staff, 3,500 patients and 676,000 accesses over 30 days. It is tuned to published audit-log studies, with 393 accesses per staff member a week against a published 375-580, and self-access at the published 0.3%. Where it misses a target, the gap is reported rather than tuned away. The one that matters later is that staff here open a colleague's chart about three times as often as in the published data. Two other gaps are worth knowing. The rule for coworkers in the same department matches about 30 times as often as published, and departmental work explains 27% of first accesses against a published 41%.
+{% include ehr/triage-flow.html %}
 
-On top of ordinary work I planted misuse by scenario. Coworker snooping, a relative in the same household or elsewhere, a neighbor, a VIP, curiosity after a news event, and two people sharing one login. I also planted legitimate work built to look like misuse, the kind that fills an officer's queue with false alerts. Consults with nothing on record, undocumented coverage for a colleague, back-office staff, and roles that span the whole hospital.
+## First I needed a hospital
 
-The unit of triage is a first access, one user opening one patient's chart for the first time in a week, as in the papers I compare against. The month has 63,872 of them, and 123 are misuse, fewer than 1 in 500.
+I found no public dataset with both the access logs and the relationships that snooping turns on. So I built one, with about 400 staff, 3,500 patients and 676,000 accesses over 30 days. Every person in it is synthetic, and nothing in it comes from a real system.
 
-Every patient, staff member and access is synthetic. No real patient data and nothing derived from any real system went into it. The calibration config names each parameter's published source, or marks it as my own assumption where there is none.
+Then I hid things in it. Some staff looked up coworkers, relatives, neighbors or a VIP. Some got curious after a news event, and some shared a login. I also planted honest work that looks bad on paper, such as a consult nobody recorded or someone covering for a colleague. In the end, 123 of the month's 63,872 first accesses were misuse, fewer than 1 in 500.
 
-## Four systems, one set of cases
+The bar was a pair of simple checks, following Hedda et al. A relationship rule fires, and the alert is dropped if direct evidence explains the access. That raised about 30 alerts a day and caught 33 of the 123.
 
-I compared four systems on the same accesses.
+My first run didn't survive review. I gave the repository to a model from another lab, with none of my notes, and asked it to look for leaks and circular results. It found that I was crediting care records whatever their date, and showing the model the first log lines of the week instead of the nearest ones. I fixed the inputs and ran everything again. Nothing below comes from that first run.
 
-1. **Rules.** The five relationship rules Hedda et al. evaluated at Vanderbilt. User and patient work in the same organization or department, share a last name, live within a quarter mile or live on the same street. An alert is a rule that fires.
-2. **Templates.** Explanations in the style of Fabbri and LeFevre. An access is explained by a care-team assignment, an order, or work the user's department routinely does. An alert is an access with nothing to explain it.
-3. **LLM.** GLM 5.3 Flash, served through OpenRouter on a 4-bit endpoint, shown only the log lines around the access, without anyone's role, where a device sits or what an action code means.
-4. **LLM + Graph.** The same model, shown the same lines plus facts from an identity graph. The user's role and shifts, the patient's encounters, every named connection between the two, and what each device and action code is. The patient's encounters are listed whatever their date, so the model can see visits that came after the access, as an officer reviewing it later would.
+## With only the logs, it asked someone else
 
-The strongest baseline here combines relationship rules with an explanation filter, as Hedda et al. propose. It excludes the broad organization co-worker rule, keeps the other four rules, and drops an alert when direct evidence explains the access. It raises about 30 alerts a day and catches 33 of the 123 misuse accesses. That's the bar.
+I started by showing the model nothing but log lines. It escalated none of the 123 misuse accesses, in either of two passes. It sent 89% and 93% of all first accesses to verify, honest work and misuse alike.
 
-Both LLM systems answer clear, verify or escalate. Clear leaves the access alone, verify asks the user's supervisor, and escalate sends it to the Privacy Officer. The prompt also asks for a note like the one in figure 1, with claims tied to cited facts. Both systems were sent the same 1,673 cases, all 123 misuse accesses plus a fixed sample of each kind of legitimate work.
+The nurse got the same treatment. The model marked the case low priority, noting that the access was "daytime, brief, and embedded in a multi-patient session". It also said it couldn't see the nurse's role or any tie to the patient. That was fair, since I hadn't shown it either one.
 
-A few counting conventions matter. Unless I name a second pass, the numbers below are from pass 1. Misuse catches count first accesses across the 30-day period, not necessarily separate incidents. Daily LLM queues are estimates weighted from the sample back to the whole month. Precision is the share of a queue that is labeled misuse, and refers to escalations unless stated otherwise. Review-budget estimates use a ranking pooled across the month, not a simulated daily queue.
+## With an identity graph, it looked sharp
 
-I wrote the scenario predictions before the exploratory run. The scoring rule that decides whether each prediction held came after that run, but before the corrected passes reported here. That chronology limits how strongly the prediction scores can be read as a test planned in advance.
+Next, the same model got the same log lines plus facts from an identity graph. It could now see roles, shifts, the patient's visits, what each device and action code meant, and any connection between the two people.
 
-An outside model review, given none of my notes, did not find direct label leakage. It did find that the exploratory pass credited care-team and order records whatever their date, and showed the model the first log lines of the week rather than the nearest ones. I fixed the inputs and ran everything again. The exploratory outputs stay in the repo, and nothing below comes from them.
+It escalated all 10 coworker cases and all 12 relatives in the same household. It cleared all 100 sampled accesses where a personal tie sat alongside documented care. The nurse went from verify to escalate.
 
-## What I learned
+{% include ehr/answers-by-kind.html %}
 
-### From log lines alone, it mostly deferred
+It was weaker when the clue was in what people did. It escalated none of the 21 accesses made after a news event, even though each prompt showed someone else opening the same chart after the same news. It cleared 13 of 21 accesses made on a shared login outside the owner's shift, while being shown that the owner wasn't working.
 
-Shown log lines alone, the model escalated none of the 123 misuse accesses, in either pass. Instead it sent 89% and 93% of all first accesses to verify in its two passes, misuse and legitimate work alike. Counting verify as a request for review, its precision was about 0.2%, close to the share of misuse in the data. It offered little selectivity at that threshold.
+Part of its success was built in, too. The connections I showed it are the same ones that define the scenarios it caught.
 
-For the nurse in figure 1 it answered verify, noting that nothing it was shown gave the nurse's role or any tie to the patient. That was true. It just answered the same way to almost everything. That says the missing context matters to this model, not that a graph is the only way to supply it.
+## Then I put it next to the rules
 
-### With context, it escalated relationship cases more often
+In total, the model escalated 36 of the 123 misuse accesses. The rules caught 33, and the difference wasn't statistically significant. The model also needed more of the officer's time to get there, with about 52 escalations a day against 30.
 
-Given the identity graph, the same model escalated all 10 coworker cases, all 12 relatives in the same household, and every relative elsewhere whose emergency contact was on record. It flagged all 10 neighbor cases, 6 of them at escalate. It also cleared documented care almost every time, 198 of 200 accesses explained by an order or care team and all 100 where a relationship sat alongside documented care.
+If an officer can review 10 cases a day, I estimate the rules would turn up about 16 misuse accesses in the month and the model about 6. At this point, the LLM had not earned its place.
 
-It did not escalate any of the 21 accesses made out of curiosity after a news event, even though each prompt showed another user opening the same patient after the news. It sent 16 of them to verify and cleared the other 5. It also cleared 13 of 21 accesses made with a shared login outside the owner's shift, while being shown that the owner wasn't on shift.
+So I went looking for where the extra alerts came from.
 
-The relationships it was shown are the ones that define the scenarios it caught, so part of that success is built in. It rarely escalated the behavioral scenarios. Judging one access at a time may help explain that pattern, though I didn't test the explanation. Legitimate work with no documented purpose mostly went to verify, which the prompt allows. Escalations of that work are false positives against the synthetic labels, and those come next.
+## Back to the nurse's note
 
-![Dispositions by scenario](/assets/img/fig2-dispositions.png)
+They came from one place. About 43 of the model's 52 daily escalations were on charts of patients who also work at the hospital. On everyone else's charts it was close to the rules, with 8 escalations a day against 10 and 21 catches against 22.
 
-*Figure 2. Pass 1 answers, scenario by scenario. These are sample counts, without weighting. With context, relationship misuse moves to escalate and documented care to clear. News-event misuse stays at clear or verify, as does most shared-login misuse.*
+{% include ehr/staff-charts.html %}
 
-### Similar catches, more escalations
+Across those four kinds of honest work, it escalated 50 of 68 accesses to staff charts. The notes had something in common, and it was the line I highlighted at the top.
 
-The grounded model escalated 36 of the 123 misuse accesses. The best baseline caught 33. They didn't catch the same ones. The model caught 8 the baseline missed, such as relatives with a recorded emergency contact, and the baseline caught 5 the model left at verify. The paired test found no statistically significant difference in catches. That does not establish equivalence; it leaves a detection advantage unproven on these cases.
+<mark>"Personal connection."</mark> Among the sampled cases, the model escalated 85 accesses to staff charts. All 85 notes listed the coworker tie as a risk. Of those, 15 were misuse and 70 were people doing their jobs.
 
-The model got there with more Privacy Officer escalations, about 52 a day against the baseline's 30 alerts. At an average budget of 10 reviews a day, the estimate is about 16 misuse accesses found in the month by the baseline and about 6 by the model. The original grounded model offered no demonstrated detection advantage over relationship rules followed by a direct-evidence filter, and required more officer reviews.
+The model wasn't inventing this. I had told it. My graph described anyone employed by the hospital as having an "organization co-worker" connection to everyone else who worked there. My prompt then gave "a personal connection with no job-related purpose" as its example of something to escalate. Put those together, and two people on the same payroll start to look like a motive.
 
-![Alerts against catches](/assets/img/fig3-alerts-against-catches.png)
+## I changed two statements
 
-*Figure 3. Daily review estimates against misuse caught in pass 1. The two LLM thresholds count either escalations alone or escalations plus supervisor checks. Horizontal bars show uncertainty from sampling, not variation between model runs.*
+{% include ehr/wording.html %}
 
-### Changing two statements about staff reduced escalations
+Before running it, I wrote down what would count as a real effect on those 68 cases. The model had to escalate fewer than in either original pass, by more than chance would explain, and by more than its answers move when I simply run it again.
 
-Splitting the results by whose chart was opened locates most of the gap. About 43 of the model's 52 escalations a day fell on charts of patients who are also staff. On other charts it escalated 8 a day against the baseline's 10 alerts and caught 21 misuse accesses against 22.
+It passed all three. Escalations on those cases fell from 50 to 8, and to 4 in a second pass. Across the hospital, the Privacy Officer's queue went from 52 a day to 11. About 9% of what reached the officer was now misuse, against 2.3% before and 3.6% for the rules.
 
-On staff charts, the model escalated 50 of 68 legitimate accesses spanning consults, coverage, back-office work and hospital-wide roles. The contrast was especially sharp for back-office work and hospital-wide roles. On other charts, it escalated none of 178 back-office accesses and 2 of 130 hospital-wide ones. Consults were less cleanly separated, with 18 of 86 on other charts escalated too.
+And the nurse? Still escalated, in both passes. The two shared a department, and the prompt still said so.
 
-The notes suggested an explanation. The graph described employment as an "organization co-worker" connection between user and patient, and the prompt gave "a personal connection with no job-related purpose" as its example of a concern. The note in figure 1 follows that pattern, listing "Personal connection" as its first risk. In that case the escalation matched the planted misuse. The same pattern also appeared in escalations of legitimate work.
+## The doubt moved down the hall
 
-So I changed how employment is stated. Where the patient is staff, the prompt now says "patient P is a member of staff, in department D" instead of listing a co-worker connection. Where that was the only connection, it also says the graph holds no connection between the two. That second line appears in 66 of the 68 cases below, so the test can't say which change did the work. A shared department still shows as a connection. Before running it, I wrote down what would count as a real effect on those 68 cases. Fewer escalations than in either original pass, a difference that chance would rarely produce, and more change than rerunning alone causes.
+This is where I could have stopped and called it a win. But escalate was only one of the two queues.
 
-It passed all three by a wide margin. The reworded model escalated 8 of the 68, against 50 and 55 in the original passes, and 4 in its own second pass. Its escalations to the Privacy Officer fell from 52 a day to 11, and their precision rose to 9%, against the baseline's 3.6%. At an average budget of 10 reviews a day, the estimate rose to about 23 misuse accesses found in the month, against the baseline's 16. It still escalated all 10 coworker cases, and 9 of 10 in its second pass.
+{% include ehr/queues.html %}
 
-The supervisor queue grew from about 285 accesses a day to 380. Counting both queues, the reworded model requests roughly 390 human follow-ups a day, against 336 before and the baseline's 30. The change reduced Privacy Officer escalations while increasing supervisor checks and total cases requiring human follow-up. Whether that saves staff time depends on the cost of each kind of review, which I didn't measure.
+Supervisor checks rose from about 285 a day to 380. Adding both queues, the reworded model asks a person about 390 times a day, against 336 before and 30 for the rules. A quick question to a supervisor may well cost less than an officer's review, but I didn't measure that, so I can't claim it saves anyone time.
 
-It paid for that on staff patients. It caught 31 misuse accesses against the original 36, slightly fewer than the baseline's 33. The losses were mostly misuse aimed at staff, such as three accesses to a VIP who is also on staff.
+It also missed a little more. Catches went from 36 to 31, mostly because of misuse aimed at staff, including three accesses to a VIP who works there.
 
-I found this rewording by studying these same cases, so it's a development result, not a held-out one. The second pass reproduced the pattern on the same cases; it doesn't test whether the chosen wording transfers to new ones. A sensitivity check also retains the difference when legitimate staff-chart accesses are weighted down to the published share. The reworded model then raises about half the baseline's officer queue, 8 a day against 16, at nearly twice its precision. That check keeps the misuse count fixed, so it also makes misuse a larger share of the month.
+And I found this wording by studying the same cases I then tested it on. The second pass shows that the result repeats on those cases. It doesn't show that it would hold in another hospital.
 
-![Staff charts and other charts](/assets/img/fig4-staff-charts.png)
+## What I'd tell someone building this
 
-*Figure 4. Share of sampled legitimate work escalated in pass 1, split by whether the patient is staff. The largest gaps are in consults, hospital-wide roles, coverage and back-office work; the pattern does not hold across every kind of legitimate access.*
+- **Treat the wording of a fact as part of the system.** The data about who worked where never changed. How I stated it decided whose desk the case landed on.
+- **Read the reasons on the cases it gets right.** The nurse's note was a correct answer, and it listed the same risk as the notes on 70 honest accesses sent to the officer.
+- **Count every queue a change creates.** If I had only reported escalations, this would read as a 79% cut in work. More cases needed a person in the end.
+- **Bring simple rules to the comparison.** Without them, 36 catches would have sounded impressive.
+- **Treat one answer as one draw.** At temperature 0, about 1 case in 6 got a different answer the second time, even though the totals barely moved.
+{:.lessons}
 
-![Daily Privacy Officer escalations and supervisor checks, with more total follow-up after rewording](/assets/img/fig5-where-the-doubt-lands.png)
+## What this can't tell you
 
-*Figure 5. Pass 1 queue estimates, misuse escalated and escalation precision. The rewording shrinks the officer queue but grows the combined queue. These are case counts, not staff time.*
+This is one model, GLM 5.3 Flash with 4-bit weights, on one hospital that I made up. The misuse is thin, with 123 accesses from 62 planted incidents. The news-event cases come from only two events.
 
-### Valid citations do not establish accurate notes
-
-The citation check covers two fields, `purpose_evidence` and `risk_indicators`. All but 5 of the grounded model's 10,957 items in those fields cite facts that were actually in its prompt. That checks whether references exist, not whether they support the claim. A second model, DeepSeek V4.1 Flash, judged 10,914 of the items with valid citations. It rated 65% supported, 32% partly supported and under 2% unsupported. The narrative, missing-information field and rationale were not checked.
-
-Claude, the coding assistant used on this project, then reread 36 claims without seeing the judge's verdicts, six from each verdict category for each of the two original LLM systems. It classified none of the 12 judge-supported claims as wrong, and agreed with only one of the 12 unsupported verdicts. In all, it classified two of the 36 claims as wrong. That is a second model's reading of a small, deliberately balanced sample, not human ground truth or an error rate. The reworded model received similar judge ratings, but was not included in this reread. The accuracy of complete notes remains unmeasured.
-
-### One answer is one draw
-
-I sent every case twice with the same prompts at temperature 0. For the original grounded model, about 1 case in 6 got a different answer the second time, nearly always moving one step, between clear and verify or between verify and escalate. The totals barely moved, 36 then 35 misuse accesses escalated. Back-office work and consults were among the least stable categories. A single answer on a single case is something to read, not a decision.
-
-I also tested covering accesses, following an attack on detectors studied by Xu et al. The snooper opens similar charts around the target to blend in. Adding those covers changed whether a target was escalated 7 and 5 times out of 58 in the two passes, while rerunning alone changed 5 and 3. This found no clear aggregate covering effect in this setting. Two passes on 58 targets leave smaller effects unresolved.
-
-## Limitations
-
-This is one model on one synthetic hospital. GLM 5.3 Flash was served with 4-bit weights, so the results may not carry over to the same model at full precision, let alone to other models. The hospital opens staff charts about three times as often as the published data, and every count on staff charts carries that gap.
-
-The misuse is thin. The 123 misuse accesses come from 62 planted incidents, and some share a source. The 21 news-event accesses come from two news events, and the 44 shared-login accesses from 10 shared logins. Each system ran twice, which shows how much answers move, not how they would move over many runs.
-
-The rewording was found on the cases it was then tested on. A fresh hospital would test transfer to another synthetic population, not establish performance in a real one. The seven-day window for counting care as evidence is my own assumption. So is the 15-minute window used to look for nearby accesses on devices in different departments as a proxy for overlapping sessions; it does not establish actual session overlap.
-
-A second outside review added two more. The log-lines model is missing more than the graph, since it also lacks roles and what devices and actions mean, so the comparison shows that context matters, not that a graph is the only way to give it. And some generated details don't match their description in the spec. Most consults fall outside the consultant's shifts, and the time recorded for an access isn't always the time until the user's next one. The repo lists these in full.
+The gap that matters most is that my staff open each other's charts about three times as often as in the published data. That inflates every count on staff charts, including the one this story turns on. When I weighted the legitimate ones down to the published share, the reworded model still sent the officer about half as many cases as the rules, 8 a day against 16. That check is an estimate on the same cases, though, and a new hospital would be a better test.
 
 ## What's next
 
-Before more model calls, I'd correct the documented generator mismatches and bring staff-chart frequency closer to the published target through a declared configuration change. Then I'd freeze the scoring rules and generate a new hospital from a different seed, reserved for evaluation. The two employment statements need testing separately as well as together, with both queues counted. That would test whether the result transfers and which statement drives it.
+A new hospital, generated from a different seed and left alone until everything else is frozen. I'd bring staff charts closer to the published share first, then test the two statements separately, with both queues counted.
 
-Another experiment could supply a reason recorded by the user at access time. That would give the model evidence about purpose to assess. Whether it improves triage, and whether the reason is reliable, would need testing too.
+After that, I'd like to give the model something it never had, which is a reason. If a user recorded why they opened a chart, the model would have a purpose to weigh instead of a gap to interpret. Whether people would give honest reasons is its own question.
 
-In this experiment, context mattered, the wording of that context changed decisions, and fewer escalations did not mean fewer cases needing a person. Relationship rules with an explanation filter remained a useful comparison. Whether generated notes make that person's work faster or better is still an open question.
+The nurse would still have to come up with one.
 
-The code and saved model answers are in the [repository](https://github.com/carlosadelavega/ehr-access-triage), alongside the [full statistical results](https://github.com/carlosadelavega/ehr-access-triage/blob/main/docs/llm-results.md) and [judge review](https://github.com/carlosadelavega/ehr-access-triage/blob/main/docs/judge-review.md). The passes reported here cost under 9 USD in model calls. I built this project with Claude as a coding assistant. The research question, the design decisions and the reading of the results are mine.
+## For the careful reader
+
+<details markdown="1">
+<summary>The four systems I compared</summary>
+
+1. **Rules.** The five relationship rules Hedda et al. evaluated at Vanderbilt. User and patient work in the same organization or department, share a last name, live within a quarter mile or live on the same street.
+2. **Templates.** Explanations in the style of Fabbri and LeFevre. An access is explained by a care-team assignment, an order, or work the user's department routinely does.
+3. **LLM.** GLM 5.3 Flash through OpenRouter, shown only the log lines around the access.
+4. **LLM with graph.** The same model with the same lines plus identity graph facts. The patient's visits are listed whatever their date, so it can see ones that came after the access, as an officer reviewing it later would.
+
+The baseline called "the rules" in this article leaves out the broad same-organization rule, keeps the other four, and drops an alert when direct evidence explains the access.
+
+</details>
+
+<details markdown="1">
+<summary>How the hospital was built and where it misses</summary>
+
+Patients come from Synthea, an open-source generator of synthetic patient records. Staff, schedules, care teams, orders and workstations are generated around them and tuned to published audit-log studies. Staff make 393 accesses each a week against a published 375-580, and self-access sits at the published 0.3%.
+
+Besides the staff-chart gap, the rule for coworkers in the same department matches about 30 times as often as published, and departmental work explains 27% of first accesses against a published 41%. A second outside review also found that most consults fall outside the consultant's shifts, and that the time recorded for an access isn't always the time until the user's next one. The [calibration config](https://github.com/carlosadelavega/ehr-access-triage/blob/main/config/calibration.yaml) names a source for each parameter or marks it as my assumption.
+
+</details>
+
+<details markdown="1">
+<summary>How I counted</summary>
+
+Both LLM systems got the same 1,673 cases, made of all 123 misuse accesses and a fixed sample of each kind of legitimate work. Daily queues are weighted from that sample back to the whole month, and numbers come from the first pass unless I say otherwise. Catches count first accesses, not separate incidents. The 10-a-day estimate pools cases over the month and doesn't simulate each day.
+
+The 85, 15 and 70 are counts in the sample, without weighting. They include kinds of legitimate work that aren't in the 68, and they come from the [saved first-pass answers](https://github.com/carlosadelavega/ehr-access-triage/blob/main/results/seed42/llm_graph.pass1.jsonl).
+
+I wrote my predictions for each scenario before the exploratory run. The rule that scores them came after that run and before the passes reported here, which limits how strongly they can be read as a test planned in advance.
+
+The log-lines model lacked roles and the meaning of devices and actions as well as the graph. The comparison shows that context mattered to this model, not that a graph is the only way to supply it. Two time windows are my own assumptions, the seven days in which care counts as evidence and the 15 minutes used to look for overlapping sessions.
+
+</details>
+
+<details markdown="1">
+<summary>Can the notes be trusted?</summary>
+
+All but 5 of the original grounded model's 10,957 cited claims point to facts that were in its prompt. That shows the references exist, not that they support the claim. A second model, DeepSeek V4.1 Flash, judged 10,914 of them and rated 65% supported, 32% partly supported and under 2% unsupported.
+
+Claude, the coding assistant on this project, then reread 36 claims without seeing those verdicts. It found none of the 12 "supported" claims wrong, agreed with only one of the 12 "unsupported" verdicts, and marked two of the 36 as wrong. That is a second model reading a small, balanced sample, so I don't quote an error rate. The summary, rationale and missing-information parts of the notes weren't checked, and neither were the reworded model's notes in that reread. The [judge review](https://github.com/carlosadelavega/ehr-access-triage/blob/main/docs/judge-review.md) has the details.
+
+</details>
+
+<details markdown="1">
+<summary>Could a snooper hide by opening similar charts?</summary>
+
+I tested this too, following an attack studied by Xu et al. Adding covering accesses changed whether a target was escalated 7 and 5 times out of 58 in the two passes, while rerunning alone changed 5 and 3. I found no clear effect, though 58 targets can't rule out a small one.
+
+</details>
+
+<div class="colophon" markdown="1">
+The [repository](https://github.com/carlosadelavega/ehr-access-triage) has the code, the saved model answers and the [full statistical results](https://github.com/carlosadelavega/ehr-access-triage/blob/main/docs/llm-results.md). The passes reported here cost under 9 USD in model calls. I built this project with Claude as a coding assistant. The research question, the design decisions and the reading of the results are mine.
+</div>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: site.lang | default: 'en' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{% seo %}
+{% feed_meta %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..800;1,400..600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="{{ '/assets/css/article.css' | relative_url }}">
+</head>
+<body>
+<header class="head">
+<p class="nav wide"><a href="{{ '/' | relative_url }}">{{ site.title | escape }}</a></p>
+{% if page.category_line %}<p class="cat wide">{{ page.category_line | escape }}</p>{% endif %}
+<h1 class="wide">{{ page.title | escape }}</h1>
+{% if page.description %}<p class="dek wide">{{ page.description | escape }}</p>{% endif %}
+<p class="by wide">
+<span>{{ page.date | date: "%B %-d, %Y" }}</span>
+{% if page.last_modified_at %}<span>Updated {{ page.last_modified_at | date: "%B %-d, %Y" }}</span>{% endif %}
+{% if page.read_time %}<span>{{ page.read_time }} min read</span>{% endif %}
+{% for t in page.topics %}<span class="t">{{ t | escape }}</span>{% endfor %}
+{% if page.repo %}<a href="{{ page.repo }}">Code and results on GitHub</a>{% endif %}
+</p>
+</header>
+<main class="article">
+{{ content }}
+</main>
+</body>
+</html>
