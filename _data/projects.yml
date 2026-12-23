@@ -1,0 +1,19 @@
+# Homepage projects, in the order they appear.
+# finding: wrap the one phrase that matters most in <mark>...</mark>.
+# read: the article's address. Leave it out if there isn't one.
+
+- name: EHR access triage
+  finding: Rewording two statements cut <mark>Privacy Officer escalations from 52 a day to 11</mark>, while supervisor checks rose from 285 to 380. Tested in a synthetic hospital.
+  topics: LLM evaluation, identity graphs
+  read: /can-an-llm-triage-ehr-snooping-alerts/
+  code: https://github.com/carlosadelavega/ehr-access-triage
+
+- name: Mande
+  finding: An IT helpdesk voice agent that unlocks accounts in Spanish or English. A separate service verifies the caller, so <mark>the language model never makes that decision</mark>.
+  topics: Voice agents, authentication
+  code: https://github.com/carlosadelavega/mande-voice-agent
+
+- name: Alzheimer's MRI classifier
+  finding: Classifies disease stage from OASIS brain scans, with <mark>data split by patient to avoid leakage</mark>.
+  topics: Medical imaging, data leakage
+  code: https://github.com/carlosadelavega/alzheimers-mri-subject-split

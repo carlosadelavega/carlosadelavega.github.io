@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: site.lang | default: 'en' }}">
+<head>
+{% include site-head.html %}
+</head>
+<body>
+{% include site-header.html %}
+<main class="wrap">
+<h1 class="intro">{{ page.intro }}</h1>
+
+{% assign latest = site.posts.first %}
+{% if latest %}
+<section class="latest" aria-labelledby="latest">
+<div class="latest-top"><span>Latest article</span><time datetime="{{ latest.date | date: '%Y-%m-%d' }}">{{ latest.date | date: "%Y-%m-%d" }}</time></div>
+<div class="latest-body">
+<div>
+<h2 id="latest"><a href="{{ latest.url | relative_url }}">{{ latest.title | escape }}</a></h2>
+<p>{{ latest.description | escape }}</p>
+<div class="links"><a href="{{ latest.url | relative_url }}" aria-label="Read {{ latest.title | escape }}">Read</a>{% if latest.repo %}<a href="{{ latest.repo }}" aria-label="Code for {{ latest.title | escape }}">Code</a>{% endif %}</div>
+</div>
+{% if latest.evidence %}
+<figure>
+<div class="record-top"><span>{{ latest.evidence.source | escape }}</span><span>{{ latest.evidence.status | escape }}</span></div>
+<p class="record-label">{{ latest.evidence.label | escape }}</p>
+<p class="record-quote"><mark>“{{ latest.evidence.quote | escape }}”</mark></p>
+<figcaption>{{ latest.evidence.caption | escape }}</figcaption>
+</figure>
+{% endif %}
+</div>
+</section>
+{% endif %}
+
+<section id="projects" aria-labelledby="projects-title">
+<h2 id="projects-title">Projects</h2>
+<div class="list">
+{% for project in site.data.projects %}
+<article class="row">
+<div>
+<h3>{{ project.name | escape }}</h3>
+<div class="links">{% if project.read %}<a href="{{ project.read | relative_url }}" aria-label="Read about {{ project.name | escape }}">Read</a>{% endif %}<a href="{{ project.code }}" aria-label="Code for {{ project.name | escape }}">Code</a></div>
+</div>
+<div><p>{{ project.finding }}</p><p class="topics">{{ project.topics | escape }}</p></div>
+</article>
+{% endfor %}
+</div>
+</section>
+
+<section id="writing" aria-labelledby="writing-title">
+<h2 id="writing-title">Writing</h2>
+<div class="list">
+{% for post in site.posts %}
+<a class="row post" href="{{ post.url | relative_url }}"><time datetime="{{ post.date | date: '%Y-%m-%d' }}">{{ post.date | date: "%Y-%m-%d" }}</time><span>{{ post.title | escape }}</span></a>
+{% endfor %}
+</div>
+</section>
+</main>
+{% include site-footer.html %}
+</body>
+</html>

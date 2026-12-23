@@ -4,10 +4,14 @@ title: "Wording evidence for LLM triage"
 description: "I asked an LLM to triage suspicious access to patient records in a synthetic hospital. The reasoning that caught one snooping nurse was also filling the Privacy Officer's queue with false alarms."
 date: 2026-11-26
 last_modified_at: 2026-12-22
-category_line: Experiment in healthcare privacy and applied AI
 read_time: 9
-topics: [EHR access, Identity graphs, LLM evaluation]
 repo: https://github.com/carlosadelavega/ehr-access-triage
+evidence:
+  source: Case C0033
+  status: Escalate
+  label: First risk the model listed
+  quote: "Personal connection: P00273 is U0049's organization and department co-worker in CARD."
+  caption: Right about this nurse. The same risk was listed on 70 honest accesses.
 image:
   path: /assets/img/wording-evidence-share.png
   width: 1200
