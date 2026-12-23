@@ -1,9 +1,8 @@
 /* Shared by every page: colors, type, header, footer and homepage. */
 :root{color-scheme:light;--bg:#fdfcfa;--ink:#15191d;--soft:#59636c;--line:#dad6d0;--panel:#f4f2ee;--mark:#e8ccae;
 /* charts only */--dark:#1f5580;--mid:#a9c5dc;--pale:#dfdcd6;--on:#fff}
-/* Dark, twice: chosen with the switch, or set by the device. Keep both the same. */
+/* Dark: only when the visitor turns it on with the switch. */
 :root[data-theme=dark]{color-scheme:dark;--bg:#111417;--ink:#e3e7ea;--soft:#a3adb5;--line:#343c43;--panel:#1c2126;--mark:#4d3c2e;--dark:#5fa3d6;--mid:#35546c;--pale:#3a4147;--on:#0c1115}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111417;--ink:#e3e7ea;--soft:#a3adb5;--line:#343c43;--panel:#1c2126;--mark:#4d3c2e;--dark:#5fa3d6;--mid:#35546c;--pale:#3a4147;--on:#0c1115}}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -18,7 +17,14 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:1px 1px 1px 
 .site-header a{text-decoration:none;padding:10px 0}.site-header a:hover{text-decoration:underline}
 .site-name{font-weight:700;margin-right:auto}
 .site-header nav{display:flex;flex-wrap:wrap;gap:0 clamp(16px,2vw,24px);font-size:16px}
-.theme-switch{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-11px;padding:0;border:0;background:none;color:inherit;cursor:pointer}
+.theme-switch{display:flex;align-items:center;height:44px;padding:0;border:0;background:none;color:inherit;cursor:pointer}
+.track{position:relative;display:flex;align-items:center;justify-content:space-between;width:60px;height:32px;padding:0 7px;border:2px solid var(--ink);border-radius:16px;background:var(--panel)}
+.track svg{position:relative;z-index:1;width:16px;height:16px}
+.knob{position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .18s ease}
+.track .sun{color:var(--bg)}.track .moon{color:var(--ink)}
+:root[data-theme=dark] .knob{transform:translateX(28px)}
+:root[data-theme=dark] .track .sun{color:var(--ink)}:root[data-theme=dark] .track .moon{color:var(--bg)}
+.theme-switch:hover .track{background:var(--mark)}
 .theme-switch[hidden]{display:none}
 @media(max-width:520px){.site-header nav{order:1;flex-basis:100%}}
 .site-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 28px;padding-block:20px 36px;font-size:16px;color:var(--soft);position:relative}
