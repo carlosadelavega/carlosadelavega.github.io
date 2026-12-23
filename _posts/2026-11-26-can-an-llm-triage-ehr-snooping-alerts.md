@@ -21,7 +21,7 @@ image:
 
 On a Tuesday afternoon in a synthetic hospital, a cardiology nurse opened a colleague's chart three times in under three minutes, then moved on to the next patient. The colleague's only recent visits were to the emergency department. The nurse had no recorded part in them.
 
-I knew it was snooping, because I had planted it. The model didn't. It read the evidence, sent the case to the Privacy Officer and drafted this note.
+I knew it was snooping, because I had planted it. The model didn't. It read the evidence, sent the case to the Privacy Officer, and drafted this note.
 
 {% include ehr/case-note.html %}
 
@@ -49,7 +49,7 @@ What's left lands on a Privacy Officer's desk, where each case has to be looked 
 
 I found no public dataset with both the access logs and the relationships that snooping turns on. So I built one, with about 400 staff, 3,500 patients and 676,000 accesses over 30 days. Every person in it is synthetic, and nothing in it comes from a real system.
 
-Then I hid things in it. Some staff looked up coworkers, relatives, neighbors or a VIP. Some got curious after a news event, and some shared a login. I also planted honest work that looks bad on paper, such as a consult nobody recorded or someone covering for a colleague. In the end, 123 of the month's 63,872 first accesses were misuse, fewer than 1 in 500.
+Then I hid things in it. Some staff looked up coworkers, relatives, neighbors, or a VIP. Some got curious after a news event, and some shared a login. I also planted honest work that looks bad on paper, such as a consult nobody recorded or someone covering for a colleague. In the end, 123 of the month's 63,872 first accesses were misuse, fewer than 1 in 500.
 
 The bar was a pair of simple checks, following Hedda et al. A relationship rule fires, and the alert is dropped if direct evidence explains the access. That raised about 30 alerts a day and caught 33 of the 123.
 
@@ -143,7 +143,7 @@ The nurse would still have to come up with one.
 <details markdown="1">
 <summary>The four systems I compared</summary>
 
-1. **Rules.** The five relationship rules Hedda et al. evaluated at Vanderbilt. User and patient work in the same organization or department, share a last name, live within a quarter mile or live on the same street.
+1. **Rules.** The five relationship rules Hedda et al. evaluated at Vanderbilt. User and patient work in the same organization or department, share a last name, live within a quarter mile, or live on the same street.
 2. **Templates.** Explanations in the style of Fabbri and LeFevre. An access is explained by a care-team assignment, an order, or work the user's department routinely does.
 3. **LLM.** GLM 5.3 Flash through OpenRouter, shown only the log lines around the access.
 4. **LLM with graph.** The same model with the same lines plus identity graph facts. The patient's visits are listed whatever their date, so it can see ones that came after the access, as an officer reviewing it later would.
@@ -155,7 +155,7 @@ The baseline called "the rules" in this article leaves out the broad same-organi
 <details markdown="1">
 <summary>How the hospital was built and where it misses</summary>
 
-Patients come from Synthea, an open-source generator of synthetic patient records. Staff, schedules, care teams, orders and workstations are generated around them and tuned to published audit-log studies. Staff make 393 accesses each a week against a published 375-580, and self-access sits at the published 0.3%.
+Patients come from Synthea, an open-source generator of synthetic patient records. Staff, schedules, care teams, orders, and workstations are generated around them and tuned to published audit-log studies. Staff make 393 accesses each a week against a published 375-580, and self-access sits at the published 0.3%.
 
 Besides the staff-chart gap, the rule for coworkers in the same department matches about 30 times as often as published, and departmental work explains 27% of first accesses against a published 41%. A second outside review also found that most consults fall outside the consultant's shifts, and that the time recorded for an access isn't always the time until the user's next one. The [calibration config](https://github.com/carlosadelavega/ehr-access-triage/blob/main/config/calibration.yaml) names a source for each parameter or marks it as my assumption.
 
@@ -166,7 +166,7 @@ Besides the staff-chart gap, the rule for coworkers in the same department match
 
 Both LLM systems got the same 1,673 cases, made of all 123 misuse accesses and a fixed sample of each kind of legitimate work. Daily queues are weighted from that sample back to the whole month, and numbers come from the first pass unless I say otherwise. Catches count first accesses, not separate incidents. The 10-a-day estimate pools cases over the month and doesn't simulate each day.
 
-The 85, 15 and 70 are counts in the sample, without weighting. They include kinds of legitimate work that aren't in the 68, and they come from the [saved first-pass answers](https://github.com/carlosadelavega/ehr-access-triage/blob/main/results/seed42/llm_graph.pass1.jsonl).
+The 85, 15, and 70 are counts in the sample, without weighting. They include kinds of legitimate work that aren't in the 68, and they come from the [saved first-pass answers](https://github.com/carlosadelavega/ehr-access-triage/blob/main/results/seed42/llm_graph.pass1.jsonl).
 
 I wrote my predictions for each scenario before the exploratory run. The rule that scores them came after that run and before the passes reported here, which limits how strongly they can be read as a test planned in advance.
 
@@ -177,9 +177,9 @@ The log-lines model lacked roles and the meaning of devices and actions as well 
 <details markdown="1">
 <summary>Can the notes be trusted?</summary>
 
-All but 5 of the original grounded model's 10,957 cited claims point to facts that were in its prompt. That shows the references exist, not that they support the claim. A second model, DeepSeek V4.1 Flash, judged 10,914 of them and rated 65% supported, 32% partly supported and under 2% unsupported.
+All but 5 of the original grounded model's 10,957 cited claims point to facts that were in its prompt. That shows the references exist, not that they support the claim. A second model, DeepSeek V4.1 Flash, judged 10,914 of them and rated 65% supported, 32% partly supported, and under 2% unsupported.
 
-Claude, the coding assistant on this project, then reread 36 claims without seeing those verdicts. It found none of the 12 "supported" claims wrong, agreed with only one of the 12 "unsupported" verdicts, and marked two of the 36 as wrong. That is a second model reading a small, balanced sample, so I don't quote an error rate. The summary, rationale and missing-information parts of the notes weren't checked, and neither were the reworded model's notes in that reread. The [judge review](https://github.com/carlosadelavega/ehr-access-triage/blob/main/docs/judge-review.md) has the details.
+Claude, the coding assistant on this project, then reread 36 claims without seeing those verdicts. It found none of the 12 "supported" claims wrong, agreed with only one of the 12 "unsupported" verdicts, and marked two of the 36 as wrong. That is a second model reading a small, balanced sample, so I don't quote an error rate. The summary, rationale, and missing-information parts of the notes weren't checked, and neither were the reworded model's notes in that reread. The [judge review](https://github.com/carlosadelavega/ehr-access-triage/blob/main/docs/judge-review.md) has the details.
 
 </details>
 
@@ -191,5 +191,5 @@ I tested this too, following an attack studied by Xu et al. Adding covering acce
 </details>
 
 <div class="colophon" markdown="1">
-The [repository](https://github.com/carlosadelavega/ehr-access-triage) has the code, the saved model answers and the [full statistical results](https://github.com/carlosadelavega/ehr-access-triage/blob/main/docs/llm-results.md). The passes reported here cost under 9 USD in model calls. I built this project with Claude as a coding assistant. The research question, the design decisions and the reading of the results are mine.
+The [repository](https://github.com/carlosadelavega/ehr-access-triage) has the code, the saved model answers, and the [full statistical results](https://github.com/carlosadelavega/ehr-access-triage/blob/main/docs/llm-results.md). The passes reported here cost under 9 USD in model calls. I built this project with Claude as a coding assistant. The research question, the design decisions, and the reading of the results are mine.
 </div>

@@ -1,7 +1,7 @@
 ---
 layout: article
 title: "You are a world-class prompt engineer. Make no mistakes."
-description: "What to delete from your prompts, and what to keep"
+description: "Prompting lessons from Anthropic, Lauren Tan, and xQc yelling at his agents"
 date: 2026-12-23
 read_time: 3
 evidence:
@@ -31,13 +31,13 @@ Meanwhile, a lot of us are still pasting in prompts that read like a hostage not
 
 ## Delete the pep talk
 
-Anthropic cut [more than 80% of Claude Code's system prompt](https://claude.dev/blog/unhobbling-agent-harnesses/) for Opus 5 and Fable 5 and measured no loss on its coding tests. Their engineer Lance Martin calls the post *Unhobbling agent harnesses*. A harness is everything wrapped around the model, meaning the rules, tools and checks.
+Anthropic cut [more than 80% of Claude Code's system prompt](https://claude.dev/blog/unhobbling-agent-harnesses/) for Opus 5 and Fable 5 and measured no loss on its coding tests. Their engineer Lance Martin calls the post *Unhobbling agent harnesses*. A harness is everything wrapped around the model, meaning the rules, tools, and checks.
 
 Many of those rules were written for older, weaker models. Now they mostly cost money.
 
 {% include prompting/cost.html %}
 
-The re-check and the reviewer bought no better performance. Cutting is only half of it, though. The same post says to <mark>give the model your goal, your reasons and what finished looks like</mark>. Keep the approvals and hard limits that protect people.
+The re-check and the reviewer bought no better performance. Cutting is only half of it, though. The same post says to <mark>give the model your goal, your reasons, and what finished looks like</mark>. Keep the approvals and hard limits that protect people.
 
 If the deleted rules were really background knowledge, give them a home instead. Jake Van Clief has people hooked on [organizing that in plain folders](https://github.com/RinDig/Interpretable-Context-Methodology) and leaving context breadcrumbs for their agents to pick up when needed.
 
